@@ -1,4 +1,5 @@
 # flight-director
+A flight director for both airbus and Boeing I hope its good.
 
 Flight director bars for the **Airbus A380, A350-900 and A320neo in GeoFS**, drawn on the cockpit display.
 For flight simulation only.

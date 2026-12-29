@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { DEG, FPM_PER_KNOT, wrap180 } from "../src/flight-math";
 import { barOffsets } from "../src/geofs/bars";
-import { autopilotTargets, isA350, isAirborne, readAircraft, type GeofsPage } from "../src/geofs/geofs";
+import { autopilotTargets, isA350, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
+import { createRoute, legTo, routeAltitude } from "../src/geofs/route";
 import { createGuidance, LIMITS, type Reading, type Targets } from "../src/geofs/guidance";
 
 const flying: Reading = {
   timeS: 0, altitudeFt: 10000, headingDeg: 0, pitchDeg: 3, bankDeg: 0, trueAirspeedKt: 290, verticalSpeedFpm: 0,
 };
-const hold: Targets = { altitudeFt: 10000, headingDeg: 0, verticalSpeedFpm: 1800 };
+const hold: Targets = { altitudeFt: 10000, headingDeg: 0 };
 const bars = (t: Partial<Targets>, r: Partial<Reading> = {}) => {
   const now = { ...flying, ...r };
   return barOffsets(now, createGuidance()(now, { ...hold, ...t }));
@@ -41,13 +42,65 @@ describe("reading GeoFS", () => {
     expect(isAirborne(page("24", { ...values, haglFeet: 20 }))).toBe(false);
   });
 
-  it("uses autopilot targets only while it is on", () => {
-    const ap = (on: boolean, VNAV = false) => page("24", values, {
-      autopilot: { on, VNAV, values: { course: 270, altitude: 4000, verticalSpeed: -700 } },
-    });
-    expect(autopilotTargets(ap(false), hold)).toBeNull();
-    expect(autopilotTargets(ap(true), hold)).toEqual({ altitudeFt: 4000, headingDeg: 270, verticalSpeedFpm: 700 });
-    expect(autopilotTargets(ap(true, true), hold)?.fixedVerticalSpeedFpm).toBe(-700);
+  it("tells the ground from the air", () => {
+    const at = (groundContact: boolean) => isOnGround({ geofs: { aircraft: { instance: { id: "24", groundContact } } } });
+    expect([at(true), at(false), isOnGround({})]).toEqual([true, false, false]);
+  });
+
+  it("copies the autopilot only while it is on", () => {
+    const ap = (on: boolean) => page("24", values, { autopilot: { on, targetVerticalSpeed: -700, values: { course: 270 } } });
+    expect(autopilotTargets(ap(false))).toBeNull();
+    expect(autopilotTargets(ap(true))).toEqual({ headingDeg: 270, verticalSpeedFpm: -700 });
+  });
+});
+
+describe("nav route", () => {
+  const a = { type: "FIX", lat: 1, lon: 0, alt: "" };
+  const b = { type: "FIX", lat: 1, lon: 2, alt: "FL120" };
+  const end = { type: "DST", lat: 1, lon: 3, alt: 0 };
+  const flight = (tracked: object | null, at = [0, 0, 3000], unit: object | null = null) => ({
+    geofs: {
+      aircraft: { instance: { id: "24", llaLocation: at, groundSpeed: 70 } },
+      flightPlan: { waypointArray: [a, b, end], trackedWaypoint: tracked },
+      nav: { currentNAVUnit: unit },
+    },
+  }) as unknown as GeofsPage;
+
+  it("gives nothing without a route", () => {
+    expect(createRoute(flight(null))()).toBeNull();
+    expect(createRoute({})()).toBeNull();
+    const cleared = flight(a);
+    cleared.geofs!.flightPlan!.waypointArray = [];
+    expect(createRoute(cleared)()).toBeNull();
+  });
+
+  it("steers to the next waypoint and takes the altitude from the route", () => {
+    expect(createRoute(flight(a))()).toEqual({ headingDeg: 0, altitudeFt: 12000 });
+    expect(createRoute(flight(b, [1, 0, 3000]))()?.headingDeg).toBeCloseTo(90, 1);
+    expect(legTo([0, 0], { lat: 1, lon: 0 }).distanceNm).toBeCloseTo(60, 0);
+  });
+
+  it("keeps the last altitude passed and ignores the zero stored for runways", () => {
+    expect(routeAltitude([a, b, end], 2)).toBe(12000);
+    expect(routeAltitude([a, end], 0)).toBeUndefined();
+  });
+
+  it("stops after the last waypoint instead of turning back", () => {
+    const p = flight(end, [1, 2.999, 3000]);
+    const route = createRoute(p);
+    expect(route()).toBeNull();
+    p.geofs!.aircraft!.instance!.llaLocation = [1, 3.5, 3000];
+    expect(route()).toBeNull();
+    p.geofs!.flightPlan!.trackedWaypoint = b;
+    expect(route()).not.toBeNull();
+  });
+
+  it("intercepts a landing beam and descends at the runway", () => {
+    const beam = { inRange: true, LNAV: true, VNAV: true, course: 90, courseDeviation: 2, glideAngleDeviation: 0, direction: "to", distance: 10000, height: 524 };
+    const t = createRoute(flight(end, [1, 2.9, 600], beam))()!;
+    expect(t.headingDeg).toBe(110);
+    expect(t.verticalSpeedFpm).toBeCloseTo(-722, 0);
+    expect(createRoute(flight(end, [1, 3.1, 600], { ...beam, direction: "from" }))()).toBeNull();
   });
 });
 
@@ -61,6 +114,11 @@ describe("cockpit bars", () => {
     expect(bars({}).y).toBeCloseTo(0);
   });
 
+  it("show turns only when the route has no altitude", () => {
+    const c = createGuidance()(flying, { headingDeg: 20 });
+    expect(barOffsets(flying, c)).toEqual({ x: expect.any(Number), y: null });
+  });
+
   it.each([[13000, 90], [7000, 190], [10000, 300]])("lead a heavy jet to %i ft and heading %i", (altitudeFt, headingDeg) => {
     const guide = createGuidance();
     const r = { ...flying };
@@ -70,7 +128,7 @@ describe("cockpit bars", () => {
     for (let i = 0; i < 400 / dt; i++) {
       r.timeS += dt;
       const c = guide(r, { ...hold, altitudeFt, headingDeg });
-      r.pitchDeg += Math.max(-2, Math.min(2, c.pitchDeg - r.pitchDeg)) * dt;
+      r.pitchDeg += Math.max(-2, Math.min(2, c.pitchDeg! - r.pitchDeg)) * dt;
       r.bankDeg += Math.max(-5, Math.min(5, c.bankDeg - r.bankDeg)) * dt;
       climbAngle += (r.pitchDeg - 3 / Math.cos(r.bankDeg * DEG) - climbAngle) * (dt / 2);
       r.verticalSpeedFpm = r.trueAirspeedKt * FPM_PER_KNOT * Math.sin(climbAngle * DEG);

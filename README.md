@@ -10,12 +10,16 @@ For flight simulation only.
 3. In Tampermonkey, create a new script and paste in `dist-geofs/a350-900-flight-director.user.js`.
 4. Open GeoFS, choose **Airbus A350** and switch to the cockpit view.
 
-Set altitude, heading and climb rate in the panel, then fly until the green bars cross on the
-aircraft symbol. Bars appear above 50 ft. While the GeoFS autopilot is on, they follow its targets.
+- **On the ground:** corner brackets, and a white cross that moves with the stick.
+- **Autopilot on:** green bars follow the GeoFS autopilot.
+- **Autopilot off, with a nav route:** bars follow the route. Waypoint altitudes drive the horizontal
+  bar; without any, only the turn bar shows. An ILS runway at the end gives glideslope guidance.
+- **Neither:** no bars.
+
+Bars appear above 50 ft. There is no low-speed protection, so watch your airspeed.
 
 It works only on GeoFS's own Airbus A350 (aircraft 24), whose model is the length of a -900. The
-community "Airbus A350-900" (aircraft 239) is not supported. There is no low-speed protection, so
-watch your airspeed. Choosing ILS or VOR guidance without the autopilot is not included.
+community "Airbus A350-900" (aircraft 239) is not supported.
 
 The code is in `src/geofs/`. GeoFS has no published add-on API, so a GeoFS update can break it.
 

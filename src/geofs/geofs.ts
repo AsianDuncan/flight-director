@@ -3,15 +3,36 @@ import type { Reading, Targets } from "./guidance";
 /** The parts of GeoFS this add-on touches. GeoFS has no published API, so all may be missing. */
 export interface GeofsPage {
   geofs?: {
-    aircraft?: { instance?: { id?: string | number; groundContact?: boolean } };
-    animation?: { values?: Record<string, number> };
-    autopilot?: {
-      on?: boolean;
-      VNAV?: boolean;
-      values?: { course: number; altitude: number; verticalSpeed: number | null };
+    aircraft?: {
+      instance?: { id?: string | number; groundContact?: boolean; groundSpeed?: number; llaLocation?: number[] };
     };
+    animation?: { values?: Record<string, number> };
+    autopilot?: { on?: boolean; targetVerticalSpeed?: number; values?: { course: number } };
+    nav?: { currentNAVUnit?: NavUnit | null };
+    flightPlan?: { waypointArray?: Waypoint[]; trackedWaypoint?: Waypoint | null };
   };
+  controls?: { pitch?: number; roll?: number };
   instruments?: { renderers?: Record<string, (renderer: Renderer) => void> };
+}
+
+/** Distances and heights are in metres. */
+export interface NavUnit {
+  inRange?: boolean;
+  LNAV?: boolean;
+  VNAV?: boolean;
+  course: number;
+  courseDeviation: number;
+  glideAngleDeviation: number;
+  direction?: string;
+  distance: number;
+  height: number;
+}
+
+export interface Waypoint {
+  type?: string;
+  lat: number;
+  lon: number;
+  alt?: string | number;
 }
 
 export interface Renderer {
@@ -45,15 +66,11 @@ export const isAirborne = (page: GeofsPage) => {
   return !page.geofs?.aircraft?.instance?.groundContact && height !== undefined && height > 50;
 };
 
-/** While the autopilot is on, the bars show what it is flying to. */
-export function autopilotTargets(page: GeofsPage, panel: Targets): Targets | null {
+export const isOnGround = (page: GeofsPage) => page.geofs?.aircraft?.instance?.groundContact === true;
+
+/** What the autopilot is flying to right now, or null while it is off. */
+export function autopilotTargets(page: GeofsPage): Targets | null {
   const ap = page.geofs?.autopilot;
   if (!ap?.on || !ap.values) return null;
-  const { course, altitude, verticalSpeed } = ap.values;
-  return {
-    altitudeFt: Number(altitude),
-    headingDeg: Number(course),
-    verticalSpeedFpm: Math.abs(Number(verticalSpeed)) || panel.verticalSpeedFpm,
-    ...(ap.VNAV && verticalSpeed !== null ? { fixedVerticalSpeedFpm: Number(verticalSpeed) } : {}),
-  };
+  return { headingDeg: Number(ap.values.course), verticalSpeedFpm: ap.targetVerticalSpeed ?? 0 };
 }

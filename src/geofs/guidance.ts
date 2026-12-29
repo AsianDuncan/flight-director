@@ -12,16 +12,16 @@ export interface Reading {
 }
 
 export interface Targets {
-  altitudeFt: number;
   headingDeg: number;
-  /** Climb or descent rate to use on the way to the altitude. Always positive. */
-  verticalSpeedFpm: number;
-  /** Fly this signed rate and ignore the altitude, as on a glideslope. */
-  fixedVerticalSpeedFpm?: number;
+  /** Fly this signed rate. Wins over the altitude. */
+  verticalSpeedFpm?: number;
+  /** Climb or descend to this altitude and level off. With neither, only turns are commanded. */
+  altitudeFt?: number;
 }
 
 export interface Command {
-  pitchDeg: number;
+  /** Null when nothing says how high to fly. */
+  pitchDeg: number | null;
   bankDeg: number;
 }
 
@@ -29,6 +29,7 @@ export const LIMITS = { pitchUpDeg: 18, pitchDownDeg: 10, bankDeg: 25 };
 
 /** 1500 ft/min starts levelling off 250 ft early, which suits a heavy jet. */
 const FPM_PER_FOOT = 6;
+const MAX_FPM = 1800;
 const AOA_SMOOTHING_S = 2;
 
 /**
@@ -51,12 +52,14 @@ export function createGuidance() {
       : aoaDeg + (measured - aoaDeg) * (1 - Math.exp(-dt / AOA_SMOOTHING_S));
     lastS = r.timeS;
 
-    const maxRate = Math.abs(t.verticalSpeedFpm);
-    const rate = t.fixedVerticalSpeedFpm
-      ?? clamp((t.altitudeFt - r.altitudeFt) * FPM_PER_FOOT, -maxRate, maxRate);
+    const rate = t.verticalSpeedFpm ?? (t.altitudeFt === undefined
+      ? null
+      : clamp((t.altitudeFt - r.altitudeFt) * FPM_PER_FOOT, -MAX_FPM, MAX_FPM));
 
     return {
-      pitchDeg: clamp(climbAngle(rate) + aoaDeg, -LIMITS.pitchDownDeg, LIMITS.pitchUpDeg),
+      pitchDeg: rate === null
+        ? null
+        : clamp(climbAngle(rate) + aoaDeg, -LIMITS.pitchDownDeg, LIMITS.pitchUpDeg),
       bankDeg: clamp(wrap180(t.headingDeg - r.headingDeg), -LIMITS.bankDeg, LIMITS.bankDeg),
     };
   };

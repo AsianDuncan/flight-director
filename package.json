@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && npm run build:geofs",
+    "build:geofs": "vite build -c vite.geofs.config.ts",
     "test": "vitest run"
   },
   "devDependencies": {

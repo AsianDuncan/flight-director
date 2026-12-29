@@ -7,9 +7,9 @@ A350-900
 A380-800
 (Maybe more Airbus planes soon)
 
+Coming Soon
 BOEING 
 737
-747
-767
 777
-787
+
+HELP: Tell me on discord at duncan0558

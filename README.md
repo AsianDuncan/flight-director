@@ -1,5 +1,18 @@
 # flight-director
 A flight director for both airbus and Boeing I hope its good.
+The Aircafts that work with the FD are.
+AIRBUS
+A320 NEO
+A350-900
+A380-800
+(Maybe more Airbus planes soon)
+
+BOEING 
+737
+747
+767
+777
+787
 
 Flight director bars for **Boeings and the Airbus A380, A350-900 and A320neo in GeoFS**, drawn on the cockpit display.
 For flight simulation only.

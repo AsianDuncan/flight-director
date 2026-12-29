@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && npm run build:geofs",
-    "build:geofs": "vite build -c vite.geofs.config.ts",
+    "build:geofs": "vite build -c vite.geofs.config.ts --mode 777 && vite build -c vite.geofs.config.ts --mode airbus",
     "test": "vitest run"
   },
   "devDependencies": {

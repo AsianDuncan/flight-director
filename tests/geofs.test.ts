@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEG, FPM_PER_KNOT, wrap180 } from "../src/flight-math";
-import { AIRBUS_BARS, barOffsets, BOEING_BARS, drawBars } from "../src/geofs/bars";
-import { autopilotTargets, isAirbus, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
+import { AIRBUS_BARS, barOffsets, B777_BARS, drawBars } from "../src/geofs/bars";
+import { autopilotTargets, groundTrack, is777300ER, isAirbus, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
 import { createRoute, legTo, routeAltitude } from "../src/geofs/route";
 import { createGuidance, LIMITS, type Reading, type Targets } from "../src/geofs/guidance";
 
@@ -22,6 +22,25 @@ describe("aircraft check", () => {
     for (const id of ["10", "24", "33", 24]) expect(isAirbus(page(id))).toBe(true);
     for (const id of ["2", "239", "2865", "2973", "240"]) expect(isAirbus(page(id))).toBe(false);
     expect(isAirbus({})).toBe(false);
+  });
+});
+
+describe("777-300ER check", () => {
+  it("accepts only the 777-300ER with a cockpit display", () => {
+    expect(is777300ER(page("25"))).toBe(true);
+    for (const id of ["4", "24", "240", "4402"]) expect(is777300ER(page(id))).toBe(false);
+    expect(is777300ER({})).toBe(false);
+  });
+});
+
+describe("crosswind", () => {
+  const moving = (velocity?: number[]) => ({ geofs: { aircraft: { instance: { id: "25", velocity } } } });
+
+  it("reads the track over the ground", () => {
+    expect(groundTrack(moving([70, 0, 0]))).toBeCloseTo(90);
+    expect(groundTrack(moving([-70, 70, 3]))).toBeCloseTo(315);
+    expect(groundTrack(moving([0, 0, 0]))).toBeNull();
+    expect(groundTrack(moving())).toBeNull();
   });
 });
 
@@ -142,7 +161,7 @@ describe("cockpit bars", () => {
   });
 });
 
-it.each([["green", AIRBUS_BARS], ["purple", BOEING_BARS]])("the bars are plain %s, with no outline", (_name, style) => {
+it.each([["green", AIRBUS_BARS], ["purple", B777_BARS]])("the bars are plain %s, with no outline", (_name, style) => {
   const strokes: string[] = [];
   const g = {
     strokeStyle: "", lineWidth: 0, lineCap: "butt",

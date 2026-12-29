@@ -16,7 +16,7 @@ export interface BarStyle {
 }
 
 export const AIRBUS_BARS: BarStyle = { color: "#00ff08", halfWidth: 62, halfHeight: 62 };
-export const BOEING_BARS: BarStyle = { color: "#d67bff", halfWidth: 76, halfHeight: 67 };
+export const B777_BARS: BarStyle = { color: "#ff00ff", halfWidth: 76, halfHeight: 67 };
 
 /** Bar offsets from the aircraft symbol in pixels. Up is negative, as on any canvas. */
 export function barOffsets(now: Pick<Reading, "pitchDeg" | "bankDeg">, command: Command) {

@@ -7,22 +7,42 @@ A350-900
 A380-800
 (Maybe more Airbus planes soon)
 
-BOEING 
-737
-747
-767
-777
-787
+BOEING
+777-300ER
 
-Flight director bars for **Boeings and the Airbus A380, A350-900 and A320neo in GeoFS**, drawn on the cockpit display.
+Flight director bars for the **Boeing 777-300ER** in GeoFS, drawn on the cockpit display, and a separate
+script for the **Airbus A380, A350-900 and A320neo**.
 For flight simulation only.
 
 ## Use it in GeoFS
 
 1. Install the Tampermonkey browser extension.
 2. Run `npm install` and `npm run build:geofs`.
-3. In Tampermonkey, create a new script and paste in `dist-geofs/flight-director.user.js`.
-4. Open GeoFS, choose one of the planes below and switch to the cockpit view.
+3. In Tampermonkey, create a new script and paste in `dist-geofs/777-300er-flight-director.user.js`.
+   For the Airbuses use `dist-geofs/airbus-flight-director.user.js`. The two can be installed together.
+   Delete any older version first, or it draws its own bars as well.
+4. Open GeoFS, choose one of the planes above and switch to the cockpit view.
+
+### 777-300ER: magenta bars
+
+Horizontal bar up: pitch up. Vertical bar left: bank left. Both centred on the aircraft symbol: you are
+flying the exact attitude needed.
+
+- **Takeoff:** at takeoff power the pitch bar sits low, then calls for 15 degrees up at 60 knots. After
+  liftoff it moves to hold your speed. The bars hold the runway direction, and can turn onto a
+  route from 400 ft. This ends at 1,500 ft.
+- **On the way:** the bars follow the altitude, heading and vertical speed set in the GeoFS autopilot, or
+  the nav route when it is off. With neither, there are no bars.
+- **Crosswind:** on takeoff, route, approach and go-around the bars steer by the track over the ground,
+  so the nose points into the wind and the plane goes where the bars aim. With the autopilot on they follow its heading.
+- **Approach:** a route that ends at an ILS runway gives localizer and glideslope guidance.
+- **Go-around:** on the approach with the gear down, push to full power. The bars call for a climb straight
+  ahead for 1,000 ft, and do not go back to the glideslope until you are on it again.
+- **Touchdown:** the bars go away in the last 50 ft. Look outside and land.
+
+With the autopilot off, the green words at the top say what the bars follow: TO/GA, LNAV, VNAV, VOR/LOC
+or G/S. Works on GeoFS's own 777-300ER (aircraft 25). The second 777-300ER in the list (240) has no
+cockpit display to draw on.
 
 ### Airbus: green bars
 
@@ -34,22 +54,6 @@ For flight simulation only.
 
 Bars appear above 50 ft. Works on GeoFS's own A380 (aircraft 10), A350 (24, whose model is the length
 of a -900) and A320neo (33). Community versions of these planes are not supported.
-
-### Boeing: purple bars
-
-- **Takeoff:** at takeoff power the pitch bar sits low, then calls for 15 degrees up at 60 knots. After
-  liftoff it moves to hold your speed. The bars keep the runway heading, and can turn onto a route from
-  400 ft. This ends at 1,500 ft.
-- **On the way:** the bars follow the autopilot, or the nav route when it is off, as on the Airbus.
-- **Approach:** a route that ends at an ILS runway gives localizer and glideslope guidance.
-- **Go-around:** on the approach with the gear down, push to full power. The bars call for a climb straight
-  ahead for 1,000 ft, and do not go back to the glideslope until you are on it again.
-- **Touchdown:** the bars go away in the last 50 ft. Look outside and land.
-
-With the autopilot off, the green words at the top say what the bars follow: TO/GA, LNAV, VNAV, VOR/LOC
-or G/S. Works on Boeings with the GeoFS cockpit display: 737-700, 737-600, 737-400, 737-800 Spice9,
-737 Max 8 TUI, 747-400, 747-400D, 747-400 LCF, 747-8i, 767-400, 777-300ER (aircraft 25), 777 Freighter,
-787-9 Spice9 and 787-10. Other Boeings have no display to draw on.
 
 ### Check the bars
 

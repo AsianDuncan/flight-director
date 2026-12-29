@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { isBoeing } from "../src/geofs/geofs";
 import { createPathFilter, createToga, type TogaInput } from "../src/geofs/toga";
 
 const runway: TogaInput = {
@@ -83,12 +82,4 @@ it("does not dive back at the runway after a go-around", () => {
   expect(filter(true, at(0))).toBeNull();
   expect(filter(false, at(-6))).toBeNull();
   expect(filter(false, at(-0.2))).not.toBeNull();
-});
-
-it("accepts every aircraft GeoFS lists as a Boeing", () => {
-  const aircraftList = { 4: { name: "Boeing 737-700" }, 24: { name: "Airbus A350" }, 7: {} };
-  const flown = (id: string | number) => isBoeing({ geofs: { aircraftList, aircraft: { instance: { id } } } });
-  expect(flown(4)).toBe(true);
-  for (const id of ["24", "7", "999"]) expect(flown(id)).toBe(false);
-  expect(isBoeing({})).toBe(false);
 });

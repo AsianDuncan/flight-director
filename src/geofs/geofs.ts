@@ -39,11 +39,11 @@ export interface Renderer {
   canvasAPI: { context: CanvasRenderingContext2D };
 }
 
-/** GeoFS's own "Airbus A350". Its 3D model is 67 m long, which is the -900 (the -1000 is 74 m). */
-export const A350_900_ID = "24";
+/** GeoFS's own A380, A350 (its 67 m model is the -900) and A320neo. All three draw the same cockpit display. */
+export const SUPPORTED_IDS = ["10", "24", "33"];
 
-export const isA350 = (page: GeofsPage) =>
-  String(page.geofs?.aircraft?.instance?.id) === A350_900_ID;
+export const isSupported = (page: GeofsPage) =>
+  SUPPORTED_IDS.includes(String(page.geofs?.aircraft?.instance?.id));
 
 /** GeoFS reports nose up and right bank as negative, so both are flipped here. */
 export function readAircraft(page: GeofsPage, timeS: number): Reading | null {

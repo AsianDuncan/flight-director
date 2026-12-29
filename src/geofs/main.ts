@@ -1,5 +1,5 @@
 import { drawBars, drawGroundStick } from "./bars";
-import { autopilotTargets, isA350, isAirborne, isOnGround, readAircraft, type GeofsPage } from "./geofs";
+import { autopilotTargets, isSupported, isAirborne, isOnGround, readAircraft, type GeofsPage } from "./geofs";
 import { createGuidance } from "./guidance";
 import { createRoute } from "./route";
 
@@ -14,7 +14,7 @@ function start(renderers: NonNullable<NonNullable<GeofsPage["instruments"]>["ren
   renderers.PFDAirbus = function (renderer) {
     drawDisplay.call(this, renderer);
     try {
-      if (!isA350(page)) return;
+      if (!isSupported(page)) return;
       const g = renderer.canvasAPI.context;
       if (isOnGround(page)) return drawGroundStick(g, page.controls?.pitch ?? 0, page.controls?.roll ?? 0);
 
@@ -23,12 +23,13 @@ function start(renderers: NonNullable<NonNullable<GeofsPage["instruments"]>["ren
       if (targets && now && isAirborne(page)) drawBars(g, now, guide(now, targets));
     } catch (error) {
       // Never let the add-on take the cockpit display down with it.
-      console.error("[A350 flight director]", error);
+      console.error("[Airbus flight director]", error);
     }
   };
 }
 
 // Running the script twice would draw everything twice.
+// The name dates from the A350-only versions, so an old copy left installed does not draw a second set of bars.
 if (!page.a350FlightDirectorLoaded) {
   page.a350FlightDirectorLoaded = true;
   const wait = setInterval(() => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEG, FPM_PER_KNOT, wrap180 } from "../src/flight-math";
 import { barOffsets, drawBars } from "../src/geofs/bars";
-import { autopilotTargets, isA350, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
+import { autopilotTargets, isSupported, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
 import { createRoute, legTo, routeAltitude } from "../src/geofs/route";
 import { createGuidance, LIMITS, type Reading, type Targets } from "../src/geofs/guidance";
 
@@ -18,11 +18,10 @@ const page = (id: string | number, values: Record<string, number> = {}, extra = 
   ({ geofs: { aircraft: { instance: { id } }, animation: { values }, ...extra } });
 
 describe("aircraft check", () => {
-  it("accepts only the GeoFS A350", () => {
-    expect(isA350(page("24"))).toBe(true);
-    expect(isA350(page(24))).toBe(true);
-    for (const id of ["2", "239", "2973", "240"]) expect(isA350(page(id))).toBe(false);
-    expect(isA350({})).toBe(false);
+  it("accepts only the GeoFS A380, A350 and A320neo", () => {
+    for (const id of ["10", "24", "33", 24]) expect(isSupported(page(id))).toBe(true);
+    for (const id of ["2", "239", "2865", "2973", "240"]) expect(isSupported(page(id))).toBe(false);
+    expect(isSupported({})).toBe(false);
   });
 });
 

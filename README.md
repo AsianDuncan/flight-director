@@ -1,14 +1,14 @@
 # flight-director
 
-Flight director bars for the **Airbus A350-900 in GeoFS**, drawn on the cockpit display.
+Flight director bars for the **Airbus A380, A350-900 and A320neo in GeoFS**, drawn on the cockpit display.
 For flight simulation only.
 
 ## Use it in GeoFS
 
 1. Install the Tampermonkey browser extension.
 2. Run `npm install` and `npm run build:geofs`.
-3. In Tampermonkey, create a new script and paste in `dist-geofs/a350-900-flight-director.user.js`.
-4. Open GeoFS, choose **Airbus A350** and switch to the cockpit view.
+3. In Tampermonkey, create a new script and paste in `dist-geofs/airbus-flight-director.user.js`.
+4. Open GeoFS, choose the Airbus A380, A350 or A320neo and switch to the cockpit view.
 
 - **On the ground:** corner brackets, and a white cross that moves with the stick.
 - **Autopilot on:** green bars follow the GeoFS autopilot.
@@ -18,8 +18,8 @@ For flight simulation only.
 
 Bars appear above 50 ft. There is no low-speed protection, so watch your airspeed.
 
-It works only on GeoFS's own Airbus A350 (aircraft 24), whose model is the length of a -900. The
-community "Airbus A350-900" (aircraft 239) is not supported.
+It works only on GeoFS's own Airbus A380 (aircraft 10), A350 (24, whose model is the length of a -900)
+and A320neo (33). Community versions of these planes are not supported.
 
 The code is in `src/geofs/`. GeoFS has no published add-on API, so a GeoFS update can break it.
 

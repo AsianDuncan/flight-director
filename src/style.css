@@ -1,0 +1,22 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0e141f; color: #e8edf5; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+p { margin: 0 0 16px; color: #b5c0d2; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #000; }
+.stick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 8px; }
+.hint { font-size: 0.875rem; }
+form { display: grid; gap: 12px; }
+fieldset { border: 1px solid #2b3850; border-radius: 10px; padding: 12px; margin: 0; display: grid; gap: 10px; min-width: 0; }
+legend { font-weight: 600; padding: 0 6px; }
+label { display: grid; gap: 4px; font-size: 0.875rem; }
+.check { display: flex; align-items: center; gap: 8px; }
+input[type="number"], select, button { font: inherit; width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 8px; border: 1px solid #3b4b68; background: #182234; color: inherit; }
+button { cursor: pointer; touch-action: none; user-select: none; }
+button:active { background: #2a3b59; }
+:focus-visible { outline: 2px solid #4de3ff; outline-offset: 2px; }
+.row { display: flex; gap: 8px; }
+@media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .stick { grid-template-columns: repeat(2, 1fr); } }

@@ -1,0 +1,17 @@
+{
+  "name": "flight-director",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && npm run build:geofs",
+    "build:geofs": "vite build -c vite.geofs.config.ts --mode 777 && vite build -c vite.geofs.config.ts --mode airbus",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

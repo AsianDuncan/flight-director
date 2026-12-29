@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flight director simulator</title>
+  </head>
+  <body>
+    <main>
+      <h1>Flight director simulator</h1>
+      <p>Set your targets, then steer until the pink bars are centred. For learning, not real flight.</p>
+      <div class="layout">
+        <section class="flight">
+          <canvas id="pfd" role="img" aria-label="Flight display with attitude indicator and flight director bars"></canvas>
+          <div class="stick" aria-label="Steering">
+            <button type="button" data-key="ArrowLeft">Bank left</button>
+            <button type="button" data-key="ArrowUp">Nose up</button>
+            <button type="button" data-key="ArrowDown">Nose down</button>
+            <button type="button" data-key="ArrowRight">Bank right</button>
+          </div>
+          <p class="hint">Arrow keys work too: up is nose up. Press Enter to leave a field.</p>
+        </section>
+        <form onsubmit="return false">
+          <fieldset>
+            <legend>Targets</legend>
+            <label>Altitude, ft <input id="altitude" type="number" min="500" max="18000" step="100" value="4000" /></label>
+            <label>Direction, degrees <input id="direction" type="number" min="0" max="360" step="5" value="60" /></label>
+            <label>Climb or descent rate, ft/min <input id="rate" type="number" min="100" max="1500" step="100" value="700" /></label>
+            <label>Follow
+              <select id="mode">
+                <option value="HDG">Heading (nose)</option>
+                <option value="TRK">Ground track (corrects for wind)</option>
+              </select>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Aircraft and wind</legend>
+            <label>Airspeed, kt <input id="speed" type="number" min="90" max="200" step="5" value="120" /></label>
+            <label>Wind from, degrees <input id="wind-from" type="number" min="0" max="360" step="10" value="0" /></label>
+            <label>Wind speed, kt <input id="wind-speed" type="number" min="0" max="50" step="5" value="0" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Display</legend>
+            <label>Bars
+              <select id="cue">
+                <option value="cross">Cross-pointer</option>
+                <option value="vbar">V-bar</option>
+              </select>
+            </label>
+            <label class="check"><input id="demo" type="checkbox" /> Show me: follow the bars automatically</label>
+            <div class="row">
+              <button type="button" id="pause">Pause</button>
+              <button type="button" id="reset">Reset</button>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+      <p class="hint">Blue marks your targets. The green triangle is your ground track.</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

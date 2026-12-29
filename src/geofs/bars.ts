@@ -1,13 +1,22 @@
 import { clamp } from "../flight-math";
 import type { Command, Reading } from "./guidance";
 
-/** Where GeoFS draws the aircraft symbol on its 512 x 512 Airbus display, and its pitch scale. */
+/** Where GeoFS draws the aircraft symbol, and its pitch scale. The same on its Airbus and Boeing displays. */
 const CENTRE = { x: 223, y: 245 };
 const PX_PER_PITCH_DEGREE = 5;
 const PX_PER_BANK_DEGREE = 2.4;
 const TRAVEL = 60;
-const HALF_LENGTH = 62;
-const GREEN = "#00ff08";
+const MODE_GREEN = "#00ff08";
+
+export interface BarStyle {
+  color: string;
+  /** Half the length of the horizontal and of the vertical bar. */
+  halfWidth: number;
+  halfHeight: number;
+}
+
+export const AIRBUS_BARS: BarStyle = { color: "#00ff08", halfWidth: 62, halfHeight: 62 };
+export const BOEING_BARS: BarStyle = { color: "#d67bff", halfWidth: 76, halfHeight: 67 };
 
 /** Bar offsets from the aircraft symbol in pixels. Up is negative, as on any canvas. */
 export function barOffsets(now: Pick<Reading, "pitchDeg" | "bankDeg">, command: Command) {
@@ -17,20 +26,31 @@ export function barOffsets(now: Pick<Reading, "pitchDeg" | "bankDeg">, command: 
   };
 }
 
-export function drawBars(g: CanvasRenderingContext2D, now: Reading, command: Command) {
+export function drawBars(g: CanvasRenderingContext2D, now: Reading, command: Command, style: BarStyle) {
   const { x, y } = barOffsets(now, command);
   g.save();
   g.lineCap = "butt";
   g.lineWidth = 4;
-  g.strokeStyle = GREEN;
+  g.strokeStyle = style.color;
   g.beginPath();
   if (y !== null) {
-    g.moveTo(CENTRE.x - HALF_LENGTH, CENTRE.y + y);
-    g.lineTo(CENTRE.x + HALF_LENGTH, CENTRE.y + y);
+    g.moveTo(CENTRE.x - style.halfWidth, CENTRE.y + y);
+    g.lineTo(CENTRE.x + style.halfWidth, CENTRE.y + y);
   }
-  g.moveTo(CENTRE.x + x, CENTRE.y - HALF_LENGTH);
-  g.lineTo(CENTRE.x + x, CENTRE.y + HALF_LENGTH);
+  g.moveTo(CENTRE.x + x, CENTRE.y - style.halfHeight);
+  g.lineTo(CENTRE.x + x, CENTRE.y + style.halfHeight);
   g.stroke();
+  g.restore();
+}
+
+/** What the bars are following, where the Boeing display shows its roll and pitch modes. */
+export function drawModes(g: CanvasRenderingContext2D, roll: string, pitch: string) {
+  g.save();
+  g.fillStyle = MODE_GREEN;
+  g.textAlign = "center";
+  g.font = "18px sans-serif";
+  g.fillText(roll, 230, 20);
+  g.fillText(pitch, 325, 20);
   g.restore();
 }
 

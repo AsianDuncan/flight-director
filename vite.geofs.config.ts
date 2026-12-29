@@ -1,10 +1,10 @@
 import { defineConfig } from "vite";
 
 const HEADER = `// ==UserScript==
-// @name         Airbus flight director for GeoFS
+// @name         Airbus and Boeing flight director for GeoFS
 // @namespace    flight-director
-// @version      0.3.0
-// @description  Adds flight director bars to the cockpit display of the GeoFS Airbus A380, A350 and A320neo.
+// @version      0.4.0
+// @description  Adds flight director bars to the cockpit display of the GeoFS Boeings and the Airbus A380, A350 and A320neo.
 // @match        https://www.geo-fs.com/geofs.php*
 // @match        https://geo-fs.com/geofs.php*
 // @grant        none
@@ -19,8 +19,8 @@ export default defineConfig({
     lib: {
       entry: "src/geofs/main.ts",
       formats: ["iife"],
-      name: "airbusFlightDirector",
-      fileName: () => "airbus-flight-director.user.js",
+      name: "flightDirector",
+      fileName: () => "flight-director.user.js",
     },
   },
   plugins: [{

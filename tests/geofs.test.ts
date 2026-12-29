@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEG, FPM_PER_KNOT, wrap180 } from "../src/flight-math";
-import { barOffsets, drawBars } from "../src/geofs/bars";
-import { autopilotTargets, isSupported, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
+import { AIRBUS_BARS, barOffsets, BOEING_BARS, drawBars } from "../src/geofs/bars";
+import { autopilotTargets, isAirbus, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
 import { createRoute, legTo, routeAltitude } from "../src/geofs/route";
 import { createGuidance, LIMITS, type Reading, type Targets } from "../src/geofs/guidance";
 
@@ -19,9 +19,9 @@ const page = (id: string | number, values: Record<string, number> = {}, extra = 
 
 describe("aircraft check", () => {
   it("accepts only the GeoFS A380, A350 and A320neo", () => {
-    for (const id of ["10", "24", "33", 24]) expect(isSupported(page(id))).toBe(true);
-    for (const id of ["2", "239", "2865", "2973", "240"]) expect(isSupported(page(id))).toBe(false);
-    expect(isSupported({})).toBe(false);
+    for (const id of ["10", "24", "33", 24]) expect(isAirbus(page(id))).toBe(true);
+    for (const id of ["2", "239", "2865", "2973", "240"]) expect(isAirbus(page(id))).toBe(false);
+    expect(isAirbus({})).toBe(false);
   });
 });
 
@@ -74,7 +74,7 @@ describe("nav route", () => {
   });
 
   it("steers to the next waypoint and takes the altitude from the route", () => {
-    expect(createRoute(flight(a))()).toEqual({ headingDeg: 0, altitudeFt: 12000 });
+    expect(createRoute(flight(a))()).toMatchObject({ headingDeg: 0, altitudeFt: 12000, onBeam: false });
     expect(createRoute(flight(b, [1, 0, 3000]))()?.headingDeg).toBeCloseTo(90, 1);
     expect(legTo([0, 0], { lat: 1, lon: 0 }).distanceNm).toBeCloseTo(60, 0);
   });
@@ -142,13 +142,13 @@ describe("cockpit bars", () => {
   });
 });
 
-it("the bars are plain green, with no outline", () => {
+it.each([["green", AIRBUS_BARS], ["purple", BOEING_BARS]])("the bars are plain %s, with no outline", (_name, style) => {
   const strokes: string[] = [];
   const g = {
     strokeStyle: "", lineWidth: 0, lineCap: "butt",
     save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {},
     stroke() { strokes.push(this.strokeStyle); },
   };
-  drawBars(g as unknown as CanvasRenderingContext2D, { pitchDeg: 0, bankDeg: 0 } as Parameters<typeof drawBars>[1], { pitchDeg: 5, bankDeg: 10 });
-  expect(strokes).toEqual(["#00ff08"]);
+  drawBars(g as unknown as CanvasRenderingContext2D, { pitchDeg: 0, bankDeg: 0 } as Parameters<typeof drawBars>[1], { pitchDeg: 5, bankDeg: 10 }, style);
+  expect(strokes).toEqual([style.color]);
 });

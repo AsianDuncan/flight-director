@@ -2,6 +2,13 @@ import { clamp, DEG } from "../flight-math";
 import type { GeofsPage, Waypoint } from "./geofs";
 import type { Targets } from "./guidance";
 
+export interface RouteTargets extends Targets {
+  /** Steering by a radio beam rather than straight at the waypoint. */
+  onBeam: boolean;
+  /** How far below the glideslope, in degrees. Negative is above it. Null when not following one. */
+  belowGlideslopeDeg: number | null;
+}
+
 const M_PER_NM = 1852;
 const FT_PER_M = 3.28084;
 
@@ -40,7 +47,7 @@ export function routeAltitude(route: Waypoint[], index: number): number | undefi
 export function createRoute(page: GeofsPage) {
   let finished: Waypoint | null = null;
 
-  return (): Targets | null => {
+  return (): RouteTargets | null => {
     const plan = page.geofs?.flightPlan;
     const aircraft = page.geofs?.aircraft?.instance;
     const route = plan?.waypointArray ?? [];
@@ -63,9 +70,11 @@ export function createRoute(page: GeofsPage) {
     const speed = aircraft.groundSpeed ?? 0;
     if (beam?.VNAV && beam.distance > 0) {
       // Descend straight at the touchdown point, plus a correction back to the glideslope.
+      // Close to the runway a few feet are a large angle, so the correction fades out below 300 ft.
+      const steady = clamp((beam.height * FT_PER_M) / 300, 0, 1);
       const direct = -(beam.height / beam.distance) * speed * 60 * FT_PER_M;
-      return { headingDeg, verticalSpeedFpm: direct + beam.glideAngleDeviation * speed * 10 };
+      return { onBeam: true, belowGlideslopeDeg: beam.glideAngleDeviation, headingDeg, verticalSpeedFpm: direct + beam.glideAngleDeviation * speed * 10 * steady };
     }
-    return { headingDeg, altitudeFt: routeAltitude(route, index) };
+    return { onBeam: beam !== null, belowGlideslopeDeg: null, headingDeg, altitudeFt: routeAltitude(route, index) };
   };
 }

@@ -1,2 +1,2 @@
 # flight-director
-A flight director simulator for the browser. For learning, not real flight.
+A flight director for both airbus and Boeing I hope its good.

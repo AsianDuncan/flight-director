@@ -21,18 +21,16 @@ export function drawBars(g: CanvasRenderingContext2D, now: Reading, command: Com
   const { x, y } = barOffsets(now, command);
   g.save();
   g.lineCap = "butt";
-  for (const [width, colour] of [[7, "#000"], [4, GREEN]] as const) {
-    g.lineWidth = width;
-    g.strokeStyle = colour;
-    g.beginPath();
-    if (y !== null) {
-      g.moveTo(CENTRE.x - HALF_LENGTH, CENTRE.y + y);
-      g.lineTo(CENTRE.x + HALF_LENGTH, CENTRE.y + y);
-    }
-    g.moveTo(CENTRE.x + x, CENTRE.y - HALF_LENGTH);
-    g.lineTo(CENTRE.x + x, CENTRE.y + HALF_LENGTH);
-    g.stroke();
+  g.lineWidth = 4;
+  g.strokeStyle = GREEN;
+  g.beginPath();
+  if (y !== null) {
+    g.moveTo(CENTRE.x - HALF_LENGTH, CENTRE.y + y);
+    g.lineTo(CENTRE.x + HALF_LENGTH, CENTRE.y + y);
   }
+  g.moveTo(CENTRE.x + x, CENTRE.y - HALF_LENGTH);
+  g.lineTo(CENTRE.x + x, CENTRE.y + HALF_LENGTH);
+  g.stroke();
   g.restore();
 }
 

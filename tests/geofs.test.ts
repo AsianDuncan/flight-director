@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEG, FPM_PER_KNOT, wrap180 } from "../src/flight-math";
-import { barOffsets } from "../src/geofs/bars";
+import { barOffsets, drawBars } from "../src/geofs/bars";
 import { autopilotTargets, isA350, isAirborne, isOnGround, readAircraft, type GeofsPage } from "../src/geofs/geofs";
 import { createRoute, legTo, routeAltitude } from "../src/geofs/route";
 import { createGuidance, LIMITS, type Reading, type Targets } from "../src/geofs/guidance";
@@ -141,4 +141,15 @@ describe("cockpit bars", () => {
     expect(Math.abs(r.altitudeFt - altitudeFt)).toBeLessThan(10);
     expect(Math.abs(wrap180(r.headingDeg - headingDeg))).toBeLessThan(0.5);
   });
+});
+
+it("the bars are plain green, with no outline", () => {
+  const strokes: string[] = [];
+  const g = {
+    strokeStyle: "", lineWidth: 0, lineCap: "butt",
+    save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {},
+    stroke() { strokes.push(this.strokeStyle); },
+  };
+  drawBars(g as unknown as CanvasRenderingContext2D, { pitchDeg: 0, bankDeg: 0 } as Parameters<typeof drawBars>[1], { pitchDeg: 5, bankDeg: 10 });
+  expect(strokes).toEqual(["#00ff08"]);
 });

@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 const HEADER = `// ==UserScript==
 // @name         A350-900 flight director for GeoFS
 // @namespace    flight-director
-// @version      0.2.0
+// @version      0.2.1
 // @description  Adds flight director bars to the cockpit display of the GeoFS Airbus A350.
 // @match        https://www.geo-fs.com/geofs.php*
 // @match        https://geo-fs.com/geofs.php*

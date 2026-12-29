@@ -1,3 +1,5 @@
+It only works with your autopilot on or have your route in your nav map
+
 # flight-director
 A flight director for both airbus and Boeing I hope its good.
 The Aircafts that work with the FD are.

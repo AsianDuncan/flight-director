@@ -1,4 +1,4 @@
-It only works with your autopilot on or have your route in your nav map
+The Flight director only works with your autopilot on or have your route in your nav map
 
 # flight-director
 A flight director for both airbus and Boeing I hope its good.

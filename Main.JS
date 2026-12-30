@@ -1,14 +1,38 @@
 // ==UserScript==
-// @name         Airbus flight director for GeoFS
+// @name         Flight director for GeoFS
 // @namespace    flight-director
-// @version      1.0.0
-// @description  Adds flight director bars to the cockpit display of the GeoFS Airbus A380, A350 and A320neo.
+// @version      1.0
+// @description  Adds flight director bars to the cockpit display of the GeoFS Boeing 737-700 and 777-300ER, and the Airbus A320neo, A350 and A380.
 // @match        https://www.geo-fs.com/geofs.php*
 // @match        https://geo-fs.com/geofs.php*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
 (function() {
+	// src/geofs/attach.ts
+	/**
+	* Draws on top of a GeoFS cockpit display once GeoFS has loaded. `loadedKey` marks the page, because
+	* running a script twice would draw everything twice.
+	*/
+	function addToDisplay(page, display, loadedKey, draw) {
+		const marks = page;
+		if (marks[loadedKey]) return;
+		marks[loadedKey] = true;
+		const wait = setInterval(() => {
+			const renderers = page.instruments?.renderers;
+			const drawDisplay = renderers?.[display];
+			if (!drawDisplay || !page.geofs?.aircraft?.instance) return;
+			clearInterval(wait);
+			renderers[display] = function(renderer) {
+				drawDisplay.call(this, renderer);
+				try {
+					draw(renderer.canvasAPI.context);
+				} catch (error) {
+					console.error("[flight director]", error);
+				}
+			};
+		}, 500);
+	}
 	// src/flight-math.ts
 	var DEG = Math.PI / 180;
 	/** Feet per minute in one knot. */
@@ -17,7 +41,7 @@
 	/** Shortest signed angle, so 350 to 010 is a 20 degree right turn. */
 	var wrap180 = (deg) => ((deg + 180) % 360 + 360) % 360 - 180;
 	// src/geofs/bars.ts
-	/** Where GeoFS draws the aircraft symbol on its 512 x 512 Airbus display, and its pitch scale. */
+	/** Where GeoFS draws the aircraft symbol, and its pitch scale. The same on its Airbus and Boeing displays. */
 	var CENTRE = {
 		x: 223,
 		y: 245
@@ -25,8 +49,17 @@
 	var PX_PER_PITCH_DEGREE = 5;
 	var PX_PER_BANK_DEGREE = 2.4;
 	var TRAVEL = 60;
-	var HALF_LENGTH = 62;
-	var GREEN = "#00ff08";
+	var MODE_GREEN = "#00ff08";
+	var AIRBUS_BARS = {
+		color: "#00ff08",
+		halfWidth: 62,
+		halfHeight: 62
+	};
+	var BOEING_BARS = {
+		color: "#ff00ff",
+		halfWidth: 76,
+		halfHeight: 67
+	};
 	/** Bar offsets from the aircraft symbol in pixels. Up is negative, as on any canvas. */
 	function barOffsets(now, command) {
 		return {
@@ -34,20 +67,30 @@
 			y: command.pitchDeg === null ? null : clamp((now.pitchDeg - command.pitchDeg) * PX_PER_PITCH_DEGREE, -60, TRAVEL)
 		};
 	}
-	function drawBars(g, now, command) {
+	function drawBars(g, now, command, style) {
 		const { x, y } = barOffsets(now, command);
 		g.save();
 		g.lineCap = "butt";
 		g.lineWidth = 4;
-		g.strokeStyle = GREEN;
+		g.strokeStyle = style.color;
 		g.beginPath();
 		if (y !== null) {
-			g.moveTo(CENTRE.x - HALF_LENGTH, CENTRE.y + y);
-			g.lineTo(CENTRE.x + HALF_LENGTH, CENTRE.y + y);
+			g.moveTo(CENTRE.x - style.halfWidth, CENTRE.y + y);
+			g.lineTo(CENTRE.x + style.halfWidth, CENTRE.y + y);
 		}
-		g.moveTo(CENTRE.x + x, CENTRE.y - HALF_LENGTH);
-		g.lineTo(CENTRE.x + x, CENTRE.y + HALF_LENGTH);
+		g.moveTo(CENTRE.x + x, CENTRE.y - style.halfHeight);
+		g.lineTo(CENTRE.x + x, CENTRE.y + style.halfHeight);
 		g.stroke();
+		g.restore();
+	}
+	/** What the bars are following, where the Boeing display shows its roll and pitch modes. */
+	function drawModes(g, roll, pitch) {
+		g.save();
+		g.fillStyle = MODE_GREEN;
+		g.textAlign = "center";
+		g.font = "18px sans-serif";
+		g.fillText(roll, 230, 20);
+		g.fillText(pitch, 325, 20);
 		g.restore();
 	}
 	/** The box the sidestick cross can travel in: half width and half height. */
@@ -86,12 +129,16 @@
 	}
 	// src/geofs/geofs.ts
 	/** GeoFS's own A380, A350 (its 67 m model is the -900) and A320neo. All three draw the same cockpit display. */
-	var SUPPORTED_IDS = [
+	var AIRBUS_IDS = [
 		"10",
 		"24",
 		"33"
 	];
-	var isSupported = (page) => SUPPORTED_IDS.includes(String(page.geofs?.aircraft?.instance?.id));
+	var isAirbus = (page) => AIRBUS_IDS.includes(String(page.geofs?.aircraft?.instance?.id));
+	/** GeoFS's own 737-700 and 777-300ER. The other 777-300ER in its list, 240, has no cockpit display to draw on. */
+	var BOEING_IDS = ["4", "25"];
+	var isBoeing = (page) => BOEING_IDS.includes(String(page.geofs?.aircraft?.instance?.id));
+	var inCockpitView = (page) => page.geofs?.camera?.currentModeName === "cockpit";
 	/** GeoFS reports nose up and right bank as negative, so both are flipped here. */
 	function readAircraft(page, timeS) {
 		const v = page.geofs?.animation?.values;
@@ -106,6 +153,12 @@
 			verticalSpeedFpm: v.verticalSpeed
 		};
 		return Object.values(reading).every(Number.isFinite) ? reading : null;
+	}
+	/** The direction the aircraft moves over the ground. In a crosswind it differs from the heading. */
+	function groundTrack(page) {
+		const [east, north] = page.geofs?.aircraft?.instance?.velocity ?? [];
+		if (!Number.isFinite(east) || !Number.isFinite(north) || Math.hypot(east, north) < 1) return null;
+		return (Math.atan2(east, north) / DEG + 360) % 360;
 	}
 	var isAirborne = (page) => {
 		const height = page.geofs?.animation?.values?.haglFeet;
@@ -178,9 +231,11 @@
 		const known = route.map(altitudeOf);
 		return known.slice(0, index + 1).reverse().find((a) => a !== void 0) ?? known.slice(index + 1).find((a) => a !== void 0);
 	}
+	var hasPosition = (w) => [w.lat, w.lon].every((v) => String(v ?? "") !== "");
 	/**
 	* Follows the GeoFS flight plan with the autopilot off, steering the way the GeoFS autopilot
-	* does in NAV mode. Gives null with no route, and after the last waypoint is reached.
+	* does in NAV mode. Gives null only with no route. After the last waypoint it holds the direction
+	* and altitude the aircraft had there.
 	*/
 	function createRoute(page) {
 		let finished = null;
@@ -188,57 +243,86 @@
 			const plan = page.geofs?.flightPlan;
 			const aircraft = page.geofs?.aircraft?.instance;
 			const route = plan?.waypointArray ?? [];
-			const next = plan?.trackedWaypoint;
-			const index = next ? route.indexOf(next) : -1;
-			if (!next || index < 0 || !aircraft?.llaLocation) {
+			const next = route.find((w) => w === plan?.trackedWaypoint) ?? route.find(hasPosition);
+			if (!next || !aircraft?.llaLocation) {
 				finished = null;
 				return null;
 			}
+			const index = route.indexOf(next);
 			const leg = legTo(aircraft.llaLocation, next);
 			const unit = page.geofs?.nav?.currentNAVUnit;
 			const beam = unit?.inRange && unit.LNAV ? unit : null;
-			if (finished !== next) finished = null;
-			if (index === route.length - 1 && (beam?.VNAV ? beam.direction === "from" : leg.distanceNm < 1)) finished = next;
-			if (finished) return null;
-			const headingDeg = beam ? beam.course + clamp(10 * beam.courseDeviation, -45, 45) : leg.bearingDeg;
-			const speed = aircraft.groundSpeed ?? 0;
-			if (beam?.VNAV && beam.distance > 0) return {
-				headingDeg,
-				verticalSpeedFpm: -(beam.height / beam.distance) * speed * 60 * FT_PER_M + beam.glideAngleDeviation * speed * 10
+			if (finished?.waypoint !== next) finished = null;
+			if (index === route.length - 1 && (beam?.VNAV ? beam.direction === "from" : leg.distanceNm < 1)) finished ??= {
+				waypoint: next,
+				hold: {
+					onBeam: false,
+					belowGlideslopeDeg: null,
+					headingDeg: groundTrack(page) ?? page.geofs?.animation?.values?.heading360 ?? leg.bearingDeg,
+					altitudeFt: aircraft.llaLocation[2] * FT_PER_M
+				}
 			};
+			if (finished) return finished.hold;
+			const steady = beam?.VNAV ? clamp(beam.height * FT_PER_M / 300, 0, 1) : 1;
+			const headingDeg = beam ? beam.course + clamp(10 * beam.courseDeviation * steady, -45, 45) : leg.bearingDeg;
+			const speed = aircraft.groundSpeed ?? 0;
+			if (beam?.VNAV && beam.distance > 0) {
+				const direct = -(beam.height / beam.distance) * speed * 60 * FT_PER_M;
+				return {
+					onBeam: true,
+					belowGlideslopeDeg: beam.glideAngleDeviation,
+					headingDeg,
+					verticalSpeedFpm: direct + beam.glideAngleDeviation * speed * 10 * steady
+				};
+			}
 			return {
+				onBeam: beam !== null,
+				belowGlideslopeDeg: null,
 				headingDeg,
 				altitudeFt: routeAltitude(route, index)
 			};
 		};
 	}
-	// src/geofs/main.ts
-	var page = window;
-	function start(renderers) {
+	// src/geofs/airbus.ts
+	var page$1 = window;
+	function createAirbus() {
 		const guide = createGuidance();
-		const route = createRoute(page);
-		const drawDisplay = renderers.PFDAirbus;
-		renderers.PFDAirbus = function(renderer) {
-			drawDisplay.call(this, renderer);
-			try {
-				if (!isSupported(page)) return;
-				const g = renderer.canvasAPI.context;
-				if (isOnGround(page)) return drawGroundStick(g, page.controls?.pitch ?? 0, page.controls?.roll ?? 0);
-				const targets = autopilotTargets(page) ?? route();
-				const now = readAircraft(page, performance.now() / 1e3);
-				if (targets && now && isAirborne(page)) drawBars(g, now, guide(now, targets));
-			} catch (error) {
-				console.error("[Airbus flight director]", error);
-			}
+		const route = createRoute(page$1);
+		return (g) => {
+			if (!isAirbus(page$1)) return;
+			if (isOnGround(page$1)) return drawGroundStick(g, page$1.controls?.pitch ?? 0, page$1.controls?.roll ?? 0);
+			const targets = autopilotTargets(page$1) ?? route();
+			const now = readAircraft(page$1, performance.now() / 1e3);
+			if (targets && now && isAirborne(page$1)) drawBars(g, now, guide(now, targets), AIRBUS_BARS);
 		};
 	}
-	if (!page.a350FlightDirectorLoaded) {
-		page.a350FlightDirectorLoaded = true;
-		const wait = setInterval(() => {
-			const renderers = page.instruments?.renderers;
-			if (!renderers?.PFDAirbus || !page.geofs?.aircraft?.instance) return;
-			clearInterval(wait);
-			start(renderers);
-		}, 500);
+	addToDisplay(page$1, "PFDAirbus", "a350FlightDirectorLoaded", createAirbus());
+	// src/geofs/boeing.ts
+	var page = window;
+	/** Shows bars only in the cockpit view, while the autopilot is on or the nav map has a route, on the ground too. */
+	function createBoeing() {
+		const guide = createGuidance();
+		const route = createRoute(page);
+		return (g) => {
+			if (!isBoeing(page) || !inCockpitView(page)) return;
+			const now = readAircraft(page, performance.now() / 1e3);
+			if (!now) return;
+			const autopilot = autopilotTargets(page);
+			const path = autopilot ? null : route();
+			const targets = autopilot ?? path;
+			if (!targets) return;
+			const onGround = isOnGround(page);
+			const track = autopilot || onGround ? now.headingDeg : groundTrack(page) ?? now.headingDeg;
+			const command = guide({
+				...now,
+				headingDeg: track
+			}, targets);
+			drawBars(g, now, onGround ? {
+				...command,
+				bankDeg: 0
+			} : command, BOEING_BARS);
+			if (path) drawModes(g, path.onBeam ? "VOR/LOC" : "LNAV", path.belowGlideslopeDeg !== null ? "G/S" : path.altitudeFt === void 0 ? "" : "VNAV");
+		};
 	}
+	addToDisplay(page, "PFDBoeing", "boeing777FlightDirectorLoaded", createBoeing());
 })();
